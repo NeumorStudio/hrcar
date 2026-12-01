@@ -64,7 +64,7 @@
     res.innerHTML = '<div class="tasacion-cifra"><span class="suave">Precio de mercado estimado</span><b>' + eur(t.estimado) + '</b><span class="suave">entre ' + eur(t.p25) + ' y ' + eur(t.p75) + ' · ' + t.n + ' coches (' + fuentes + ')</span></div>' +
       (grupos.length ? '<p class="suave" style="margin:6px 0">' + grupos.join(' · ') + '</p>' : '') +
       (t.euros_por_1000_km ? '<p class="suave" style="margin:6px 0">Cada 1.000 km de más, unos ' + eur(t.euros_por_1000_km) + ' menos.</p>' : '') +
-      '<div class="botonera" style="margin:8px 0"><button type="button" class="boton pequeno" data-usar-tasacion>Usar ' + eur(t.estimado) + ' como precio de venta</button></div>' +
+      (usar ? '<div class="botonera" style="margin:8px 0"><button type="button" class="boton pequeno" data-usar-tasacion>Usar ' + eur(t.estimado) + ' como precio de venta</button></div>' : '') +
       '<details><summary class="suave">Los coches parecidos (' + (t.comparables || []).length + ')' + (filtroTxt ? ': ' + esc(filtroTxt) : '') + '</summary><div class="tabla-desliza"><table class="tabla"><tbody>' + filas + '</tbody></table></div>' +
       (t.descartados ? '<p class="suave">Quitados ' + t.descartados + ' con precios fuera de mercado.</p>' : '') + (busquedas ? '<p class="suave">' + busquedas + '</p>' : '') + '</details>' +
       (errores ? '<ul class="suave errores-tasacion">' + errores + '</ul>' : '') +
@@ -200,6 +200,33 @@
     if (!datos.marca || !datos.modelo) { avisar('Lee primero un anuncio (necesito la marca y el modelo).', 'error'); return; }
     tasar(tasCalc, datos, null, function (precio) { el.precio_venta.value = precio; el.precio_venta.dispatchEvent(new Event('input', { bubbles: true })); avisar('Precio de venta puesto', 'ok'); });
   });
+
+  // ------------------------------------------------------------ «Tasar un coche»: con los datos escritos, sin anuncio
+  var suelto = $('[data-tasar-suelto]');
+  if (suelto) {
+    var se = suelto.elements;
+    suelto.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if ($('[data-tasar]', suelto).disabled) return;
+      var datos = { marca: se.marca.value.trim(), modelo: se.modelo.value.trim(), anio: se.anio.value, km: se.km.value, combustible: se.combustible.value, cambio: se.cambio.value, potencia_cv: se.potencia_cv.value };
+      if (!datos.marca || !datos.modelo) { avisar('Pon la marca y el modelo para tasar.', 'error'); (datos.marca ? se.modelo : se.marca).focus(); return; }
+      tasar(suelto, datos, null, null);
+    });
+    // modelos de la marca escrita (los de la lista y los que ya hay en el inventario)
+    var listaSuelto = $('#lista-modelos-tasar'), marcaSuelto = '';
+    var modelosSuelto = function () {
+      var m = se.marca.value.trim();
+      if (!m || m === marcaSuelto || !listaSuelto) return;
+      marcaSuelto = m;
+      fetch('/api/admin/modelos?marca=' + encodeURIComponent(m), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok || se.marca.value.trim() !== m) return;
+        listaSuelto.innerHTML = '';
+        j.modelos.forEach(function (x) { var o = document.createElement('option'); o.value = x; listaSuelto.appendChild(o); });
+      }).catch(function () { /* sin sugerencias, se escribe a mano */ });
+    };
+    se.marca.addEventListener('change', modelosSuelto);
+    se.marca.addEventListener('blur', modelosSuelto);
+  }
 
   // ------------------------------------------------------------ ficha de captación
   var ficha = $('[data-captacion]');

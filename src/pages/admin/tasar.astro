@@ -1,0 +1,34 @@
+---
+// Tasar un coche escribiendo sus datos, sin anuncio: busca coches parecidos en coches.net y AutoScout24.
+import Admin from '../../layouts/Admin.astro';
+import { MODELOS } from '../../data/modelos.js';
+const MARCAS = Object.keys(MODELOS).sort((a, b) => a.localeCompare(b, 'es'));
+const COMBUSTIBLES = ['Gasolina', 'Diésel', 'Híbrido gasolina', 'Híbrido diésel', 'Híbrido enchufable', 'Eléctrico', 'GLP', 'GNC'];
+const hasta = new Date().getFullYear() + 1;
+---
+<Admin titulo="Tasar un coche" seccion="tasar">
+  <div class="fila-titulo"><div><h1>Tasar un coche</h1><p class="suave">Escribe el coche y te digo a cuánto se venden otros parecidos en coches.net y AutoScout24. No hace falta el anuncio.</p></div></div>
+  <form class="caja" data-tasar-suelto novalidate>
+    <div class="dos">
+      <label class="campo"><span>Marca *</span><input type="text" name="marca" list="lista-marcas-tasar" required autocomplete="off" autocapitalize="words" /></label>
+      <label class="campo"><span>Modelo *</span><input type="text" name="modelo" list="lista-modelos-tasar" required autocomplete="off" autocapitalize="words" /></label>
+    </div>
+    <datalist id="lista-marcas-tasar">{MARCAS.map((m) => <option value={m} />)}</datalist>
+    <datalist id="lista-modelos-tasar"></datalist>
+    <div class="dos">
+      <label class="campo"><span>Año</span><input type="number" name="anio" min="1950" max={hasta} inputmode="numeric" placeholder="2019" /></label>
+      <label class="campo"><span>Kilómetros</span><input type="number" name="km" min="0" inputmode="numeric" placeholder="85000" /></label>
+    </div>
+    <div class="tres">
+      <label class="campo"><span>Combustible</span><select name="combustible"><option value="">—</option>{COMBUSTIBLES.map((x) => <option value={x}>{x}</option>)}</select></label>
+      <label class="campo"><span>Cambio</span><select name="cambio"><option value="">—</option><option value="Manual">Manual</option><option value="Automático">Automático</option></select></label>
+      <label class="campo"><span>Potencia (CV) <span class="nota">si la sabes</span></span><input type="number" name="potencia_cv" min="1" inputmode="numeric" /></label>
+    </div>
+    <p class="suave" style="margin:0">Con el año y los km sale más fino: busca coches de un año arriba o abajo y con kilómetros parecidos.</p>
+    <div class="tasacion" data-tasacion>
+      <button type="submit" class="boton" data-tasar>Tasar con coches parecidos</button>
+      <div data-tasacion-resultado></div>
+    </div>
+  </form>
+  <p class="suave">¿Tienes el anuncio? Pégalo en la <a href="/admin/calculadora">Calculadora</a>: lee los datos solo y además te dice el margen.</p>
+</Admin>
